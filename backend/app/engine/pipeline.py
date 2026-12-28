@@ -11,7 +11,7 @@ from typing import Any
 
 from lxml import etree
 
-from app.db.store import append_event, utc_now
+from app.db.store import append_event, get_controls, utc_now
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 FIXTURES = DATA_DIR / "fixtures"
@@ -220,9 +220,10 @@ def ingest_payment(db: sqlite3.Connection, payload: dict[str, Any]) -> dict[str,
     if db.execute("SELECT 1 FROM payments WHERE uetr=?", (uetr,)).fetchone():
         raise ValueError("A payment with this UETR has already been ingested")
 
-    if payment_state == "SETTLED":
-        tier, status, rule_id, needs_repair = 3, "Safety gate blocked · settled payment", "SETTLED_WIRE_SAFETY_001", False
-        blocked = "Payment is already settled. The safety gate prevents post-settlement mutation; route this case for an investigation instead."
+    if payment_state in {"SETTLED", "UNKNOWN"}:
+        state_label = "already settled" if payment_state == "SETTLED" else "not confirmed"
+        tier, status, rule_id, needs_repair = 3, f"Safety gate blocked · {payment_state.lower()} payment state", "WIRE_STATE_SAFETY_001", False
+        blocked = f"Payment settlement state is {state_label}. The safety gate prevents mutation until its state is confirmed; route this case for an investigation instead."
         citation = "SWIFT CBPR+ Usage Guidelines · Payment status and post-settlement investigation"
     elif msg_type == "pacs.008.001.08" and _find(root, ".//p:CdtrAgt/p:FinInstnId/p:BICFI") is not None and _find(root, ".//p:CdtrAgt/p:FinInstnId/p:BICFI").text == "NTHSUS33XXX":
         tier, status, rule_id, needs_repair = 1, "Auto-repaired · validated", "BIC_DIRECTORY_MATCH_04", True
@@ -237,6 +238,11 @@ def ingest_payment(db: sqlite3.Connection, payload: dict[str, Any]) -> dict[str,
         blocked = None
         citation = f"{msg_type} · manual policy review required"
 
+    if tier == 1:
+        controls = get_controls(db)
+        if controls["global_auto_repair_kill_switch"] or controls["shadow_mode"]:
+            tier, status = 2, "Pending maker-checker · automation control active"
+
     profile = "SWIFT CBPR+ · ISO 20022 pacs.008.001.08" if msg_type == "pacs.008.001.08" else "ISO 20022 Customer Credit Transfer Initiation · pain.001.001.09"
     rail = "SWIFT CBPR+" if msg_type == "pacs.008.001.08" else "Corporate Payment Initiation"
     case_id = f"ING-{datetime.now(timezone.utc):%Y%m%d}-{uetr[:8].upper()}"
@@ -245,7 +251,7 @@ def ingest_payment(db: sqlite3.Connection, payload: dict[str, Any]) -> dict[str,
         investigation = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                          "<Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:camt.110.001.01\">\n"
                          f"  <MsgId>INV-{case_id}</MsgId>\n  <Assgnmt><Id>{uetr}</Id></Assgnmt>\n"
-                         "  <Rsn><Cd>OTHR</Cd><AddtlInf>Settled payment requires investigation.</AddtlInf></Rsn>\n</Document>")
+                         "  <Rsn><Cd>OTHR</Cd><AddtlInf>Payment state requires investigation; no message mutation was performed.</AddtlInf></Rsn>\n</Document>")
     record = {"id": case_id, "uetr": uetr, "amount": float(payload["amount"]), "currency": payload["currency"],
               "tier": tier, "status": status, "rule_id": rule_id, "xpath": "/Document/FIToFICstmrCdtTrf/CdtTrfTxInf",
               "rule_citation": citation, "confidence": 0.99 if needs_repair and tier == 1 else 0.94 if needs_repair else 0.7,

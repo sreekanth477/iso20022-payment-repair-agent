@@ -77,3 +77,24 @@ def test_ingest_blocks_settled_wire_without_mutating(client):
     assert case["repaired_xml"] == xml
     assert "camt.110" in case["investigation_xml"]
 
+
+def test_ingest_blocks_unknown_state_without_mutating(client):
+    xml = '''<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><CdtTrfTxInf><PmtId><UETR>aa000005-0000-4000-8000-000000000005</UETR></PmtId><IntrBkSttlmAmt Ccy="USD">100</IntrBkSttlmAmt><Cdtr><Nm>Example Beneficiary</Nm><PstlAdr><StrtNm>Market Road 7</StrtNm></PstlAdr></Cdtr></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>'''
+    response = client.post("/api/exceptions/ingest", json={"msg_type":"pacs.008.001.08","payment_state":"UNKNOWN","amount":100,"currency":"USD","raw_xml":xml})
+    assert response.status_code == 201
+    case = response.json()
+    assert case["tier"] == 3
+    assert case["repaired_xml"] == xml
+    assert "camt.110" in case["investigation_xml"]
+
+
+def test_active_kill_switch_routes_tier_one_ingest_to_hitl(client):
+    xml = '''<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><CdtTrfTxInf><PmtId><UETR>aa000006-0000-4000-8000-000000000006</UETR></PmtId><IntrBkSttlmAmt Ccy="USD">100</IntrBkSttlmAmt><Cdtr><Nm>Example Beneficiary</Nm></Cdtr><CdtrAgt><FinInstnId><BICFI>NTHSUS33XXX</BICFI></FinInstnId></CdtrAgt></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>'''
+    assert client.put("/api/controls", json={"global_auto_repair_kill_switch":True}).status_code == 200
+    response = client.post("/api/exceptions/ingest", json={"msg_type":"pacs.008.001.08","payment_state":"REJECTED_PRE_SETTLEMENT","amount":100,"currency":"USD","raw_xml":xml})
+    assert response.status_code == 201
+    case = response.json()
+    assert case["tier"] == 2
+    assert case["status"] == "Pending maker-checker · automation control active"
+    assert "BOFAUS3NXXX" in case["repaired_xml"]
+
