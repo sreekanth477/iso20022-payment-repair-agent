@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><CdtTrfTxInf><PmtId><UETR>550e8400-e29b-41d4-a716-446655440001</UETR></PmtId><IntrBkSttlmAmt Ccy="EUR">125000.00</IntrBkSttlmAmt><Cdtr><Nm>Meridian Components GmbH</Nm><PstlAdr><StrtNm>Berliner Strasse 12</StrtNm><TwnNm>Berlin</TwnNm><Ctry>DE</Ctry></PstlAdr></Cdtr></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>

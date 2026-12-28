@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><CdtTrfTxInf><PmtId><UETR>a844a266-1109-4cc4-b883-00007e56b300</UETR></PmtId><IntrBkSttlmAmt Ccy="EUR">62400.00</IntrBkSttlmAmt><UltmtDbtr><Nm>Riverstone Holdings</Nm></UltmtDbtr><Cdtr><Nm>Riverstone Energy SA</Nm><PstlAdr><TwnNm>Luxembourg</TwnNm><Ctry>LU</Ctry></PstlAdr></Cdtr></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>

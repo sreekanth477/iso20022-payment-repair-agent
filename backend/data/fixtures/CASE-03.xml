@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><CdtTrfTxInf><PmtId><UETR>9b4c7113-c2b4-461d-bba8-0018182fea00</UETR></PmtId><IntrBkSttlmAmt Ccy="GBP">34000.00</IntrBkSttlmAmt><Cdtr><Nm>Alder &amp; Finch Trading</Nm></Cdtr><RmtInf><Ustrd>INV-2026-00421 / Q4 component settlement</Ustrd></RmtInf></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><CdtTrfTxInf><PmtId><UETR>2de392ad-a490-4421-8bad-0000bd991000</UETR></PmtId><IntrBkSttlmAmt Ccy="CHF">910000.000</IntrBkSttlmAmt><Cdtr><Nm>Alpine Precision AG</Nm><PstlAdr><TwnNm>Zürich</TwnNm><Ctry>CH</Ctry></PstlAdr></Cdtr></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>

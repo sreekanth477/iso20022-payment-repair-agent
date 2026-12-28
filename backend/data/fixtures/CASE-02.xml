@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><CdtTrfTxInf><PmtId><UETR>7b2d191f-6821-4b1f-9aab-000000903ac8</UETR></PmtId><IntrBkSttlmAmt Ccy="USD">87500.00</IntrBkSttlmAmt><Cdtr><Nm>Northstar Medical Inc</Nm></Cdtr><CdtrAgt><FinInstnId><BICFI>NTHSUS33XXX</BICFI></FinInstnId></CdtrAgt></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>

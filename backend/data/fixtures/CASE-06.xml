@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><CdtTrfTxInf><PmtId><UETR>e70f6227-03ca-42a8-a76a-000043c98300</UETR></PmtId><IntrBkSttlmAmt Ccy="EUR">2400000.00</IntrBkSttlmAmt><Cdtr><Nm>Volga Industrial Partners</Nm><PstlAdr><StrtNm>Lenina 14</StrtNm><TwnNm>Moscow</TwnNm><Ctry>RU</Ctry></PstlAdr></Cdtr></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>
