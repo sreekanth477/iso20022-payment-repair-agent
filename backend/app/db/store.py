@@ -42,7 +42,11 @@ def init_db() -> None:
           uetr TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, amount REAL NOT NULL,
           currency TEXT NOT NULL, tier INTEGER NOT NULL CHECK(tier BETWEEN 1 AND 3),
           status TEXT NOT NULL, rule_id TEXT NOT NULL, raw_xml TEXT NOT NULL,
-          repaired_xml TEXT NOT NULL, xpath TEXT NOT NULL, rule_citation TEXT NOT NULL,
+          repaired_xml TEXT NOT NULL, formatted_raw_xml TEXT NOT NULL DEFAULT '',
+          formatted_repaired_xml TEXT NOT NULL DEFAULT '', msg_type TEXT NOT NULL DEFAULT 'pacs.008.001.08',
+          payment_state TEXT NOT NULL DEFAULT 'REJECTED_PRE_SETTLEMENT',
+          schema_profile TEXT NOT NULL DEFAULT 'SWIFT CBPR+ · pacs.008.001.08',
+          payment_rail TEXT NOT NULL DEFAULT 'SWIFT CBPR+', xpath TEXT NOT NULL, rule_citation TEXT NOT NULL,
           confidence REAL NOT NULL CHECK(confidence BETWEEN 0 AND 1), reference_source TEXT NOT NULL,
           rationale TEXT NOT NULL, blocked_reason TEXT, investigation_xml TEXT,
           maker TEXT, checker TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
@@ -65,6 +69,18 @@ def init_db() -> None:
           created_at TEXT NOT NULL, FOREIGN KEY(uetr) REFERENCES payments(uetr)
         );
         """)
+        existing = {row["name"] for row in db.execute("PRAGMA table_info(payments)")}
+        additions = {
+            "formatted_raw_xml": "TEXT NOT NULL DEFAULT ''",
+            "formatted_repaired_xml": "TEXT NOT NULL DEFAULT ''",
+            "msg_type": "TEXT NOT NULL DEFAULT 'pacs.008.001.08'",
+            "payment_state": "TEXT NOT NULL DEFAULT 'REJECTED_PRE_SETTLEMENT'",
+            "schema_profile": "TEXT NOT NULL DEFAULT 'SWIFT CBPR+ · pacs.008.001.08'",
+            "payment_rail": "TEXT NOT NULL DEFAULT 'SWIFT CBPR+'",
+        }
+        for name, definition in additions.items():
+            if name not in existing:
+                db.execute(f"ALTER TABLE payments ADD COLUMN {name} {definition}")
 
 
 def get_controls(db: sqlite3.Connection) -> dict[str, Any]:

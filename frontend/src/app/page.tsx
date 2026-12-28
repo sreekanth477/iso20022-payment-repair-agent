@@ -1,2 +1,3 @@
 import Workbench from "@/components/workbench";
-export default function Home() { return <Workbench />; }
+import WorkbenchErrorBoundary from "@/components/workbench-error-boundary";
+export default function Home() { return <WorkbenchErrorBoundary><Workbench /></WorkbenchErrorBoundary>; }

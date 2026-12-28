@@ -10,8 +10,8 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.db import store
-from app.engine.pipeline import seed_demo
-from app.models.schemas import AuditResponse, Controls, ControlsUpdate, DecisionRequest, DecisionResponse, ExceptionRecord, ResetResponse
+from app.engine.pipeline import ingest_payment, migrate_display_xml, seed_demo
+from app.models.schemas import AuditResponse, Controls, ControlsUpdate, DecisionRequest, DecisionResponse, ExceptionRecord, IngestRequest, ResetResponse
 
 
 @asynccontextmanager
@@ -20,6 +20,7 @@ async def lifespan(_: FastAPI):
     with store.connect() as db:
         if db.execute("SELECT COUNT(*) FROM payments").fetchone()[0] == 0:
             seed_demo(db)
+        migrate_display_xml(db)
     yield
 
 
@@ -37,6 +38,15 @@ def health() -> dict[str, str]:
 def exceptions() -> list[dict[str, Any]]:
     with store.connect() as db:
         return store.list_payments(db)
+
+
+@app.post("/api/exceptions/ingest", response_model=ExceptionRecord, status_code=201)
+def ingest(payload: IngestRequest) -> dict[str, Any]:
+    try:
+        with store.connect() as db:
+            return ingest_payment(db, payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/api/controls", response_model=Controls)
@@ -93,7 +103,7 @@ def decide(uetr: str, payload: DecisionRequest, *, reject: bool) -> dict[str, An
             detail = f"Maker {payload.maker_id}; independent checker {payload.checker_id}"
             event = store.append_event(db, uetr, verb, detail, "amber" if reject else "", payload.checker_id)
             if not reject:
-                artifact = {"idempotency_key": f"iso20022:{payment['id']}:{uetr}", "case_id": payment["id"], "message_type": "pacs.008.001.08", "xml": payment["repaired_xml"]}
+                artifact = {"idempotency_key": f"iso20022:{payment['id']}:{uetr}", "case_id": payment["id"], "message_type": payment["msg_type"], "xml": payment["repaired_xml"]}
                 db.execute("INSERT OR IGNORE INTO writebacks(idempotency_key,uetr,artifact_json,created_at) VALUES(?,?,?,?)", (artifact["idempotency_key"], uetr, json.dumps(artifact, ensure_ascii=False), store.utc_now()))
             return {"uetr": uetr, "status": status, "maker_id": payload.maker_id, "checker_id": payload.checker_id, "audit_event": event}
     except ValueError as exc:

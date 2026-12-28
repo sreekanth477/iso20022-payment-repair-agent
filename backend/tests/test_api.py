@@ -1,6 +1,6 @@
 def test_contracts_return_exact_ui_fields(client):
     rows = client.get("/api/exceptions").json()
-    expected = {"id", "uetr", "amount", "currency", "tier", "status", "rule_id", "raw_xml", "repaired_xml", "xpath", "rule_citation", "confidence", "reference_source", "rationale", "blocked_reason", "investigation_xml", "maker", "checker"}
+    expected = {"id", "uetr", "amount", "currency", "tier", "status", "rule_id", "raw_xml", "repaired_xml", "formatted_raw_xml", "formatted_repaired_xml", "schema_profile", "payment_rail", "msg_type", "payment_state", "xpath", "rule_citation", "confidence", "reference_source", "rationale", "blocked_reason", "investigation_xml", "maker", "checker"}
     assert expected.issubset(rows[0])
     assert client.get("/api/controls").json()["global_auto_repair_kill_switch"] is False
     assert client.get("/api/audit/550e8400-e29b-41d4-a716-446655440001").json()["case_id"] == "CASE-01"
@@ -51,4 +51,29 @@ def test_unknown_uetr_and_bad_request_are_rejected(client):
     assert client.get("/api/audit/not-a-uetr").status_code == 404
     assert client.post("/api/exceptions/missing/approve", json={"maker_id":"same","checker_id":"same"}).status_code == 404
     assert client.put("/api/controls", json={"unexpected":True}).status_code == 422
+
+
+def test_ingest_runs_pipeline_and_returns_canonical_xml(client):
+    uetr = "aa000001-0000-4000-8000-000000000001"
+    xml = f'''<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><CdtTrfTxInf><PmtId><UETR>{uetr}</UETR></PmtId><IntrBkSttlmAmt Ccy="EUR">12.50</IntrBkSttlmAmt><Cdtr><Nm>Example Beneficiary</Nm><PstlAdr><StrtNm>Market Road 7</StrtNm></PstlAdr></Cdtr></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>'''
+    response = client.post("/api/exceptions/ingest", json={"msg_type":"pacs.008.001.08","payment_state":"REJECTED_PRE_SETTLEMENT","amount":12.5,"currency":"EUR","raw_xml":xml})
+    assert response.status_code == 201, response.text
+    case = response.json()
+    assert case["rule_id"] == "CBPR_ADDR_STRUCT_2026"
+    assert case["raw_xml"] == xml
+    assert case["formatted_raw_xml"].startswith('<?xml version="1.0" encoding="UTF-8"?>')
+    assert "  <FIToFICstmrCdtTrf>" in case["formatted_raw_xml"]
+    assert "<BldgNb>7</BldgNb>" in case["formatted_repaired_xml"]
+    assert case["formatted_raw_xml"] != case["formatted_repaired_xml"]
+    assert len(client.get("/api/exceptions").json()) == 7
+
+
+def test_ingest_blocks_settled_wire_without_mutating(client):
+    xml = '''<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><CdtTrfTxInf><PmtId><UETR>aa000004-0000-4000-8000-000000000004</UETR></PmtId><IntrBkSttlmAmt Ccy="USD">100</IntrBkSttlmAmt><Cdtr><Nm>Example Beneficiary</Nm></Cdtr></CdtTrfTxInf></FIToFICstmrCdtTrf></Document>'''
+    response = client.post("/api/exceptions/ingest", json={"msg_type":"pacs.008.001.08","payment_state":"SETTLED","amount":100,"currency":"USD","raw_xml":xml})
+    assert response.status_code == 201
+    case = response.json()
+    assert case["tier"] == 3
+    assert case["repaired_xml"] == xml
+    assert "camt.110" in case["investigation_xml"]
 
